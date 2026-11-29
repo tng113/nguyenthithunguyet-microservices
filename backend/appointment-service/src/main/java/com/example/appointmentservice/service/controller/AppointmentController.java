@@ -2,6 +2,7 @@ package com.example.appointmentservice.controller;
 
 import com.example.appointmentservice.dto.AppointmentRequest;
 import com.example.appointmentservice.dto.AppointmentResponse;
+import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.service.AppointmentService;
 import jakarta.validation.Valid;
@@ -30,6 +31,11 @@ public class AppointmentController {
     @GetMapping("/{id}")
     public AppointmentResponse getById(@PathVariable Long id) {
         return AppointmentResponse.from(service.getById(id));
+    }
+
+    @GetMapping("/doctor/{id}")
+    public DoctorResponse getDoctor(@PathVariable Long id) {
+        return service.getDoctor(id);
     }
 
     @PostMapping

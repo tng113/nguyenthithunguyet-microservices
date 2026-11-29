@@ -1,5 +1,7 @@
 package com.example.appointmentservice.service;
 
+import com.example.appointmentservice.client.EmployeeClient;
+import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.repository.AppointmentRepository;
 import org.springframework.http.HttpStatus;
@@ -12,9 +14,16 @@ import java.util.List;
 public class AppointmentService {
 
     private final AppointmentRepository repository;
+    private final EmployeeClient employeeClient;
 
-    public AppointmentService(AppointmentRepository repository) {
+    public AppointmentService(AppointmentRepository repository,
+                              EmployeeClient employeeClient) {
         this.repository = repository;
+        this.employeeClient = employeeClient;
+    }
+
+    public DoctorResponse getDoctor(Long doctorId) {
+        return employeeClient.getById(doctorId);
     }
 
     public List<Appointment> getAll() {
