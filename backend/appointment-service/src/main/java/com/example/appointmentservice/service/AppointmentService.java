@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -37,6 +38,27 @@ public class AppointmentService {
     }
 
     public Appointment create(Appointment input) {
+        DoctorResponse doctor = getDoctor(input.getDoctorId());
+        if (!"DOCTOR".equals(doctor.role()) || !doctor.active()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Nhân viên được chọn phải là bác sĩ đang hoạt động");
+        }
+
+        var appointmentAt = input.getAppointmentAt();
+        var time = appointmentAt.toLocalTime();
+        var schedules = employeeClient.getDoctorSchedules(
+                doctor.id(), appointmentAt.toLocalDate());
+
+        boolean withinSchedule = Arrays.stream(schedules)
+                .anyMatch(schedule -> !time.isBefore(schedule.startTime())
+                        && time.isBefore(schedule.endTime()));
+
+        if (!withinSchedule) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Giờ khám nằm ngoài ca trực của bác sĩ");
+        }
+
+        input.setStatus(Appointment.Status.PENDING);
         return saveAppointment(new Appointment(), input);
     }
 

@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -22,6 +23,10 @@ public class EmployeeScheduleService {
 
     public List<EmployeeSchedule> getAll() {
         return repository.findAll();
+    }
+
+    public List<EmployeeSchedule> findByDoctorAndDate(Long doctorId, LocalDate workDate) {
+        return repository.findByEmployee_IdAndWorkDate(doctorId, workDate);
     }
 
     public EmployeeSchedule getById(Long id) {

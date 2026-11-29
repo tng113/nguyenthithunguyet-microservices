@@ -1,6 +1,7 @@
 package com.example.appointmentservice.client;
 
 import com.example.appointmentservice.dto.DoctorResponse;
+import com.example.appointmentservice.dto.DoctorScheduleResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -9,6 +10,8 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
 
 @Component
 public class EmployeeClient {
@@ -42,6 +45,27 @@ public class EmployeeClient {
         } catch (RestClientException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY, "Employee Service trả về phản hồi không hợp lệ", exception);
+        }
+    }
+
+    public DoctorScheduleResponse[] getDoctorSchedules(Long doctorId, LocalDate date) {
+        try {
+            DoctorScheduleResponse[] schedules = restClient.get()
+                    .uri("/api/employee-schedules/doctor/{id}?date={date}", doctorId, date)
+                    .retrieve()
+                    .body(DoctorScheduleResponse[].class);
+
+            if (schedules == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY, "Employee Service trả về dữ liệu ca trực rỗng");
+            }
+            return schedules;
+        } catch (ResourceAccessException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Không thể kết nối Employee Service", exception);
+        } catch (RestClientException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY, "Không lấy được ca trực từ Employee Service", exception);
         }
     }
 }
