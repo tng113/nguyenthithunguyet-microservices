@@ -1,0 +1,48 @@
+package com.example.appointmentservice.controller;
+
+import com.example.appointmentservice.entity.Appointment;
+import com.example.appointmentservice.service.AppointmentService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/appointments")
+public class AppointmentController {
+
+    private final AppointmentService service;
+
+    public AppointmentController(AppointmentService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<Appointment> getAll() {
+        return service.getAll();
+    }
+
+    @GetMapping("/{id}")
+    public Appointment getById(@PathVariable Long id) {
+        return service.getById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Appointment create(@Valid @RequestBody Appointment appointment) {
+        return service.create(appointment);
+    }
+
+    @PutMapping("/{id}")
+    public Appointment update(@PathVariable Long id,
+                              @Valid @RequestBody Appointment appointment) {
+        return service.update(id, appointment);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
+}
