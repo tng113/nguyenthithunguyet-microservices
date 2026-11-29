@@ -1,5 +1,6 @@
 package com.example.employeeservice.controller;
 
+import com.example.employeeservice.dto.EmployeeResponse;
 import com.example.employeeservice.entity.Employee;
 import com.example.employeeservice.service.EmployeeService;
 import jakarta.validation.Valid;
@@ -19,13 +20,16 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public List<Employee> getAll() {
-        return service.getAll();
+    public List<EmployeeResponse> getAll() {
+        return service.getAll()
+                .stream()
+                .map(EmployeeResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Employee getById(@PathVariable Long id) {
-        return service.getById(id);
+    public EmployeeResponse getById(@PathVariable Long id) {
+        return EmployeeResponse.from(service.getById(id));
     }
 
     @PostMapping

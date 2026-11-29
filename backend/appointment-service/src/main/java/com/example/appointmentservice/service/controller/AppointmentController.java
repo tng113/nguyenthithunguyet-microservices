@@ -1,5 +1,7 @@
 package com.example.appointmentservice.controller;
 
+import com.example.appointmentservice.dto.AppointmentRequest;
+import com.example.appointmentservice.dto.AppointmentResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.service.AppointmentService;
 import jakarta.validation.Valid;
@@ -19,19 +21,28 @@ public class AppointmentController {
     }
 
     @GetMapping
-    public List<Appointment> getAll() {
-        return service.getAll();
+    public List<AppointmentResponse> getAll() {
+        return service.getAll().stream()
+                .map(AppointmentResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Appointment getById(@PathVariable Long id) {
-        return service.getById(id);
+    public AppointmentResponse getById(@PathVariable Long id) {
+        return AppointmentResponse.from(service.getById(id));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Appointment create(@Valid @RequestBody Appointment appointment) {
-        return service.create(appointment);
+    public AppointmentResponse create(@Valid @RequestBody AppointmentRequest request) {
+        Appointment appointment = new Appointment();
+        appointment.setPatientId(request.patientId());
+        appointment.setDoctorId(request.doctorId());
+        appointment.setAppointmentAt(request.appointmentAt());
+        appointment.setReason(request.reason());
+        appointment.setStatus(Appointment.Status.PENDING);
+
+        return AppointmentResponse.from(service.create(appointment));
     }
 
     @PutMapping("/{id}")
