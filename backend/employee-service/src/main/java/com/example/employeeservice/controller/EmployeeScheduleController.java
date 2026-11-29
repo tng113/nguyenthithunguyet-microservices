@@ -1,5 +1,8 @@
 package com.example.employeeservice.controller;
 
+import com.example.employeeservice.dto.EmployeeScheduleRequest;
+import com.example.employeeservice.dto.EmployeeScheduleResponse;
+import com.example.employeeservice.entity.Employee;
 import com.example.employeeservice.entity.EmployeeSchedule;
 import com.example.employeeservice.service.EmployeeScheduleService;
 import jakarta.validation.Valid;
@@ -40,19 +43,34 @@ public class EmployeeScheduleController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EmployeeSchedule create(@Valid @RequestBody EmployeeSchedule schedule) {
-        return service.create(schedule);
+    public EmployeeScheduleResponse create(
+            @Valid @RequestBody EmployeeScheduleRequest request) {
+        return EmployeeScheduleResponse.from(service.create(toSchedule(request)));
     }
 
     @PutMapping("/{id}")
-    public EmployeeSchedule update(@PathVariable Long id,
-                                   @Valid @RequestBody EmployeeSchedule schedule) {
-        return service.update(id, schedule);
+    public EmployeeScheduleResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody EmployeeScheduleRequest request) {
+        return EmployeeScheduleResponse.from(service.update(id, toSchedule(request)));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    private EmployeeSchedule toSchedule(EmployeeScheduleRequest request) {
+        Employee employee = new Employee();
+        employee.setId(request.employee().id());
+
+        EmployeeSchedule schedule = new EmployeeSchedule();
+        schedule.setEmployee(employee);
+        schedule.setWorkDate(request.workDate());
+        schedule.setStartTime(request.startTime());
+        schedule.setEndTime(request.endTime());
+        schedule.setMaxPatients(request.maxPatients());
+        return schedule;
     }
 }

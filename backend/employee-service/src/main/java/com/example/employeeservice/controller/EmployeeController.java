@@ -1,5 +1,6 @@
 package com.example.employeeservice.controller;
 
+import com.example.employeeservice.dto.EmployeeRequest;
 import com.example.employeeservice.dto.EmployeeResponse;
 import com.example.employeeservice.entity.Employee;
 import com.example.employeeservice.service.EmployeeService;
@@ -34,19 +35,28 @@ public class EmployeeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Employee create(@Valid @RequestBody Employee employee) {
-        return service.create(employee);
+    public EmployeeResponse create(@Valid @RequestBody EmployeeRequest request) {
+        return EmployeeResponse.from(service.create(toEmployee(request)));
     }
 
     @PutMapping("/{id}")
-    public Employee update(@PathVariable Long id,
-                           @Valid @RequestBody Employee employee) {
-        return service.update(id, employee);
+    public EmployeeResponse update(@PathVariable Long id,
+                                   @Valid @RequestBody EmployeeRequest request) {
+        return EmployeeResponse.from(service.update(id, toEmployee(request)));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    private Employee toEmployee(EmployeeRequest request) {
+        Employee employee = new Employee();
+        employee.setFullName(request.fullName());
+        employee.setRole(request.role());
+        employee.setSpecialty(request.specialty());
+        employee.setActive(request.active() == null || request.active());
+        return employee;
     }
 }

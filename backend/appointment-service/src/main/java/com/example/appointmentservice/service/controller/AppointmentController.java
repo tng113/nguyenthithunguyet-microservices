@@ -2,6 +2,7 @@ package com.example.appointmentservice.controller;
 
 import com.example.appointmentservice.dto.AppointmentRequest;
 import com.example.appointmentservice.dto.AppointmentResponse;
+import com.example.appointmentservice.dto.AppointmentUpdateRequest;
 import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.service.AppointmentService;
@@ -52,9 +53,17 @@ public class AppointmentController {
     }
 
     @PutMapping("/{id}")
-    public Appointment update(@PathVariable Long id,
-                              @Valid @RequestBody Appointment appointment) {
-        return service.update(id, appointment);
+    public AppointmentResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody AppointmentUpdateRequest request) {
+        Appointment appointment = new Appointment();
+        appointment.setPatientId(request.patientId());
+        appointment.setDoctorId(request.doctorId());
+        appointment.setAppointmentAt(request.appointmentAt());
+        appointment.setReason(request.reason());
+        appointment.setStatus(request.status());
+
+        return AppointmentResponse.from(service.update(id, appointment));
     }
 
     @DeleteMapping("/{id}")
