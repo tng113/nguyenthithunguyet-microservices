@@ -1,3 +1,4 @@
+import '../wellnest-management.css'
 import axios from 'axios'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -73,15 +74,18 @@ export default function AppointmentManagementPage() {
   }
 
   return (
-    <section>
-      <h1>Quản lý lịch hẹn</h1>
-      <Link to="/">Tạo lịch hẹn</Link>
+    <section className="wn-management">
+      <header className="wn-manage-header">
+        <h1>Quản lý lịch hẹn</h1>
+        <Link to="/" className="wn-action">Tạo lịch hẹn</Link>
+      </header>
 
       {error && <p role="alert">{error}</p>}
       {!error && appointments === null && <p>Đang tải lịch hẹn…</p>}
       {appointments?.length === 0 && <p>Chưa có lịch hẹn.</p>}
 
       {appointments?.length > 0 && (
+        <div className="wn-manage-table" tabIndex={0} role="region" aria-label="Danh sách">
         <table>
           <thead>
             <tr>
@@ -108,7 +112,7 @@ export default function AppointmentManagementPage() {
                   <td>
                     <select
                       aria-label={`Trạng thái lịch hẹn ${appointment.id}`}
-                      value={status}
+                      value={status} data-status={status}
                       disabled={busy}
                       onChange={event => {
                         const value = event.target.value
@@ -131,7 +135,7 @@ export default function AppointmentManagementPage() {
                     >
                       Lưu trạng thái
                     </button>
-                    <button
+                    <button className="wn-delete"
                       type="button"
                       disabled={busy}
                       onClick={() => deleteAppointment(appointment.id)}
@@ -144,6 +148,7 @@ export default function AppointmentManagementPage() {
             })}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   )

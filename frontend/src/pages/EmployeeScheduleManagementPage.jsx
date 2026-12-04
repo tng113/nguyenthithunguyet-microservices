@@ -1,3 +1,4 @@
+import '../wellnest-management.css'
 import axios from 'axios'
 import { useEffect, useState } from 'react'
 
@@ -113,7 +114,7 @@ export default function EmployeeScheduleManagementPage() {
   }
 
   return (
-    <section>
+    <section className="wn-management">
       <h1>Quản lý ca trực</h1>
 
       <form onSubmit={saveSchedule}>
@@ -166,6 +167,7 @@ export default function EmployeeScheduleManagementPage() {
       {schedules?.length === 0 && <p>Chưa có ca trực.</p>}
 
       {schedules?.length > 0 && (
+        <div className="wn-manage-table" tabIndex={0} role="region" aria-label="Danh sách">
         <table>
           <thead>
             <tr>
@@ -188,13 +190,14 @@ export default function EmployeeScheduleManagementPage() {
                 <td>
                   <button type="button" disabled={busy}
                     onClick={() => editSchedule(schedule)}>Sửa</button>
-                  <button type="button" disabled={busy}
+                  <button className="wn-delete" type="button" disabled={busy}
                     onClick={() => deleteSchedule(schedule)}>Xóa</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   )

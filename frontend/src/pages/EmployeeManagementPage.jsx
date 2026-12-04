@@ -1,3 +1,4 @@
+import '../wellnest-management.css'
 import axios from 'axios'
 import { useEffect, useState } from 'react'
 
@@ -86,7 +87,7 @@ export default function EmployeeManagementPage() {
   }, [])
 
   return (
-    <section>
+    <section className="wn-management">
       <h1>Quản lý nhân viên</h1>
 
       <form onSubmit={saveEmployee}>
@@ -129,6 +130,7 @@ export default function EmployeeManagementPage() {
       {employees?.length === 0 && <p>Chưa có nhân viên.</p>}
 
       {employees?.length > 0 && (
+        <div className="wn-manage-table" tabIndex={0} role="region" aria-label="Danh sách">
         <table>
           <thead>
             <tr>
@@ -147,12 +149,12 @@ export default function EmployeeManagementPage() {
                 <td>{employee.fullName}</td>
                 <td>{employee.role === 'DOCTOR' ? 'Bác sĩ' : employee.role}</td>
                 <td>{employee.specialty || '—'}</td>
-                <td>{employee.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}</td>
+                <td><span className="wn-status" data-status={employee.active ? "active" : "inactive"}>{employee.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}</span></td>
                 <td>
                   <button type="button" disabled={busy} onClick={() => editEmployee(employee)}>
                     Sửa
                   </button>
-                  <button type="button" disabled={busy} onClick={() => deleteEmployee(employee)}>
+                  <button className="wn-delete" type="button" disabled={busy} onClick={() => deleteEmployee(employee)}>
                     Xóa
                   </button>
                 </td>
@@ -160,6 +162,7 @@ export default function EmployeeManagementPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   )

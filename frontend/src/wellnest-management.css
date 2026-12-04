@@ -1,0 +1,88 @@
+.wn-main > .wn-management {
+  display: grid;
+  gap: 20px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  color-scheme: light;
+}
+.wn-manage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.wn-management h1 { line-height: 1.2; }
+.wn-management fieldset, .wn-manage-table {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.wn-management fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.wn-management legend { padding: 0 7px; font-weight: 700; }
+.wn-management label { display: grid; gap: 5px; min-width: 0; font-weight: 600; }
+.wn-management label:has(input[type="checkbox"]) {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+}
+.wn-management :is(input:not([type="checkbox"]), select) {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid #ccdde4;
+  border-radius: 8px;
+  background: #f8fcfc;
+}
+.wn-management :is(input, select, button, a):focus-visible {
+  outline: 2px solid #148982;
+  outline-offset: 2px;
+}
+.wn-management :is(button, .wn-action) {
+  display: inline-block;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid #ccdde4;
+  border-radius: 8px;
+  background: #f7fbfc;
+  color: var(--ink);
+  font-weight: 650;
+}
+.wn-management :is(button[type="submit"], .wn-action) {
+  border-color: #1e3a5f;
+  background: #1e3a5f;
+  color: white;
+}
+.wn-management .wn-delete, .wn-management [role="alert"] {
+  border: 1px solid #f1cad1;
+  background: #fff1f3;
+  color: #912a40;
+}
+.wn-management [role="alert"] { padding: 10px 14px; border-radius: 10px; }
+.wn-management button:disabled { opacity: .5; }
+.wn-management :is(button:not(:disabled), .wn-action):hover { filter: brightness(.94); }
+.wn-manage-table { padding: 0; overflow: auto; }
+.wn-management .wn-manage-table table { margin: 0; min-width: 600px; }
+.wn-management .wn-manage-table :is(td, th) { padding: 12px 14px; }
+.wn-management th { background: #ebf7f7; white-space: nowrap; }
+.wn-management tr:last-child td { border-bottom: 0; }
+.wn-management tbody tr:hover { background: #f6fbfb; }
+.wn-management td button { margin: 2px 5px 2px 0; }
+.wn-status { display: inline-block; padding: 4px 9px; border-radius: 8px; white-space: nowrap; }
+.wn-management [data-status="CONFIRMED"],
+.wn-management [data-status="active"] { background: #daf5eb; color: #125a4d; }
+.wn-management [data-status="PENDING"] { background: #fff2ce; color: #73500e; }
+.wn-management [data-status="CANCELLED"],
+.wn-management [data-status="inactive"] { background: #ffe8ec; color: #912a40; }
+.wn-management [data-status="COMPLETED"] { background: #e7eef9; color: #22476c; }
