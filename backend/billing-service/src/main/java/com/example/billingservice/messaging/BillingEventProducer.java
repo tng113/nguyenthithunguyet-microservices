@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
+// [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] billing-service -> appointment-service
 @Component
 public class BillingEventProducer {
 
@@ -18,6 +19,7 @@ public class BillingEventProducer {
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui clinic.notification.invoice-created / invoice-paid qua Exchange wellnest.appointment.events
     public void publishNotification(String routingSuffix, ClinicNotificationEvent event) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.APPOINTMENT_EXCHANGE,

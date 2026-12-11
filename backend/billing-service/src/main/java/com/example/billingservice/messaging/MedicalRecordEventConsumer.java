@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
  * Chống xử lý trùng lặp (idempotent): mỗi lịch hẹn chỉ có 1 hóa đơn
  * (kiểm tra appointmentId trước khi tạo + ràng buộc UNIQUE uk_invoice_appointment trong DB).
  */
+// [GIAO TIEP BAT DONG BO - RABBITMQ CONSUMER] billing-service nhan su kien ho so kham tu patient-service
 @Component
 public class MedicalRecordEventConsumer {
 
@@ -26,6 +27,7 @@ public class MedicalRecordEventConsumer {
         this.invoiceService = invoiceService;
     }
 
+    // [GIAO TIEP BAT DONG BO - RABBITMQ CONSUMER] Queue medical.record.created.billing.queue (tu patient-service -> tu dong lap hoa don, chong trung lap theo appointmentId)
     @RabbitListener(queues = RabbitMQConfig.MEDICAL_RECORD_CREATED_BILLING_QUEUE)
     public void handle(MedicalRecordCreatedEvent event) {
         log.info("Consumer - Nhận medical.record.created recordId={}, appointmentId={}",

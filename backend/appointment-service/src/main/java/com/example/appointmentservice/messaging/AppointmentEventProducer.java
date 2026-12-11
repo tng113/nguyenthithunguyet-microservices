@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
+// [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] appointment-service gui su kien qua Exchange wellnest.appointment.events
 @Component
 public class AppointmentEventProducer {
 
@@ -20,6 +21,7 @@ public class AppointmentEventProducer {
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui appointment.created -> employee-service (giu cho ca truc)
     public void publish(AppointmentBookedEvent event) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.APPOINTMENT_EXCHANGE,
@@ -28,6 +30,7 @@ public class AppointmentEventProducer {
         log.info("Producer - Gửi sự kiện appointment.created appointmentId={}", event.appointmentId());
     }
 
+    // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui appointment.cancelled -> employee-service (giai phong cho ca truc)
     public void publishCancelled(AppointmentCancelledEvent event) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.APPOINTMENT_EXCHANGE,
@@ -36,6 +39,7 @@ public class AppointmentEventProducer {
         log.info("Producer - Gửi sự kiện appointment.cancelled appointmentId={}", event.appointmentId());
     }
 
+    // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui clinic.notification.<suffix> -> appointment-service (luu thong bao)
     public void publishNotification(String routingSuffix, ClinicNotificationEvent event) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.APPOINTMENT_EXCHANGE,

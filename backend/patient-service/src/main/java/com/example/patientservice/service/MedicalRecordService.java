@@ -76,6 +76,7 @@ public class MedicalRecordService {
                     HttpStatus.BAD_REQUEST, "Hồ sơ bệnh nhân đang ngừng hoạt động");
         }
 
+        // [GIAO TIEP DONG BO - RESTCLIENT] Goi appointment-service kiem tra lich hen hop le
         AppointmentSummaryResponse appointment = appointmentClient.getById(input.getAppointmentId());
         if ("CANCELLED".equals(appointment.status())) {
             throw new ResponseStatusException(
@@ -99,6 +100,7 @@ public class MedicalRecordService {
         log.info("Tạo hồ sơ khám id={}, appointmentId={}, patientId={}",
                 saved.getId(), saved.getAppointmentId(), patientId);
 
+        // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Phat su kien medical.record.created -> appointment-service & billing-service
         eventProducer.publishCreated(new MedicalRecordCreatedEvent(
                 saved.getId(),
                 saved.getAppointmentId(),

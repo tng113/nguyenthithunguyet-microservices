@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
+// [GIAO TIEP DONG BO - RESTCLIENT] appointment-service -> patient-service (http://localhost:8083)
 @Component
 public class PatientClient {
 
@@ -25,6 +26,7 @@ public class PatientClient {
                 .build();
     }
 
+    // [GIAO TIEP DONG BO - RESTCLIENT] Goi GET /api/patients/{id} ben patient-service
     public PatientResponse getById(Long id) {
         try {
             PatientResponse patient = restClient.get()

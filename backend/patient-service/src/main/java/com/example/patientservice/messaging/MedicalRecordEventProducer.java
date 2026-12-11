@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
+// [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] patient-service -> appointment-service & billing-service
 @Component
 public class MedicalRecordEventProducer {
 
@@ -18,6 +19,7 @@ public class MedicalRecordEventProducer {
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui medical.record.created qua Exchange wellnest.appointment.events
     public void publishCreated(MedicalRecordCreatedEvent event) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.APPOINTMENT_EXCHANGE,

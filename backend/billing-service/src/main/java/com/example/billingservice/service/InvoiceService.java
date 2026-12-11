@@ -76,6 +76,7 @@ public class InvoiceService {
                             "Lịch hẹn #" + input.getAppointmentId() + " đã có hóa đơn");
                 });
 
+        // [GIAO TIEP DONG BO - RESTCLIENT] Goi appointment-service kiem tra lich hen hop le
         AppointmentSummaryResponse appointment = appointmentClient.getById(input.getAppointmentId());
         if ("CANCELLED".equals(appointment.status())) {
             throw new ResponseStatusException(
@@ -86,6 +87,7 @@ public class InvoiceService {
                     HttpStatus.BAD_REQUEST, "Bệnh nhân không khớp với lịch hẹn #" + appointment.id());
         }
 
+        // [GIAO TIEP DONG BO - RESTCLIENT] Goi patient-service kiem tra benh nhan dang hoat dong
         PatientSummaryResponse patient = patientClient.getById(input.getPatientId());
         if (!patient.active()) {
             throw new ResponseStatusException(
@@ -233,6 +235,7 @@ public class InvoiceService {
 
     private void publishNotificationSafely(String routingSuffix, ClinicNotificationEvent event) {
         try {
+            // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui thong bao hoa don (invoice-created / invoice-paid) -> appointment-service
             billingEventProducer.publishNotification(routingSuffix, event);
         } catch (Exception exception) {
             log.warn("Không thể gửi thông báo RabbitMQ {}: {}", routingSuffix, exception.getMessage());

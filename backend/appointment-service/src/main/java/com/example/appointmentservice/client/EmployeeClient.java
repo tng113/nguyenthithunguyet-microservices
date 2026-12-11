@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 
+// [GIAO TIEP DONG BO - RESTCLIENT] appointment-service -> employee-service (http://localhost:8081)
 @Component
 public class EmployeeClient {
 
@@ -24,6 +25,7 @@ public class EmployeeClient {
                 .build();
     }
 
+    // [GIAO TIEP DONG BO - RESTCLIENT] Goi GET /api/employees/{id} ben employee-service
     public DoctorResponse getById(Long id) {
         try {
             DoctorResponse doctor = restClient.get()
@@ -48,6 +50,7 @@ public class EmployeeClient {
         }
     }
 
+    // [GIAO TIEP DONG BO - RESTCLIENT] Goi GET /api/employee-schedules/doctor/{id}?date=... ben employee-service
     public DoctorScheduleResponse[] getDoctorSchedules(Long doctorId, LocalDate date) {
         try {
             DoctorScheduleResponse[] schedules = restClient.get()

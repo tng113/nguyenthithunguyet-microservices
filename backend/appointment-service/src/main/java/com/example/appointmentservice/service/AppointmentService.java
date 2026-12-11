@@ -43,10 +43,12 @@ public class AppointmentService {
         this.eventProducer = eventProducer;
     }
 
+    // [GIAO TIEP DONG BO - RESTCLIENT] Goi employee-service lay thong tin bac si
     public DoctorResponse getDoctor(Long doctorId) {
         return employeeClient.getById(doctorId);
     }
 
+    // [GIAO TIEP DONG BO - RESTCLIENT] Goi patient-service lay thong tin benh nhan
     public PatientResponse getPatient(Long patientId) {
         return patientClient.getById(patientId);
     }
@@ -94,6 +96,7 @@ public class AppointmentService {
 
         var appointmentAt = input.getAppointmentAt();
         var time = appointmentAt.toLocalTime();
+        // [GIAO TIEP DONG BO - RESTCLIENT] Goi employee-service kiem tra ca truc bac si theo ngay
         var schedules = employeeClient.getDoctorSchedules(
                 doctor.id(), appointmentAt.toLocalDate());
 
@@ -111,6 +114,7 @@ public class AppointmentService {
         log.info("Tạo lịch hẹn mới id={}, patientId={}, doctorId={}, at={}",
                 appointment.getId(), appointment.getPatientId(), appointment.getDoctorId(), appointment.getAppointmentAt());
 
+        // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Phat su kien appointment.created -> employee-service giu cho ca truc
         eventProducer.publish(new AppointmentBookedEvent(
                 appointment.getId(),
                 appointment.getPatientId(),
@@ -118,6 +122,7 @@ public class AppointmentService {
                 appointment.getAppointmentAt(),
                 appointment.getReason()));
 
+        // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui thong bao dat lich moi -> clinic.notification.queue
         eventProducer.publishNotification("booked", new ClinicNotificationEvent(
                 "APPOINTMENT_BOOKED",
                 "Đặt lịch khám mới #" + appointment.getId(),
@@ -173,10 +178,12 @@ public class AppointmentService {
     }
 
     private void publishCancellation(Appointment appointment) {
+        // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Phat su kien appointment.cancelled -> employee-service giai phong cho
         eventProducer.publishCancelled(new AppointmentCancelledEvent(
                 appointment.getId(),
                 appointment.getDoctorId(),
                 appointment.getNotes() != null ? appointment.getNotes() : "Lịch hẹn đã bị hủy"));
+        // [GIAO TIEP BAT DONG BO - RABBITMQ PRODUCER] Gui thong bao huy lich -> clinic.notification.queue
         eventProducer.publishNotification("cancelled", new ClinicNotificationEvent(
                 "APPOINTMENT_CANCELLED",
                 "Hủy lịch hẹn #" + appointment.getId(),
