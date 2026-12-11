@@ -1,6 +1,7 @@
 package com.example.employeeservice.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -29,6 +30,15 @@ public class Employee {
     @Size(max = 100)
     @Column(length = 100)
     private String specialty;
+
+    @Size(max = 20)
+    @Column(length = 20)
+    private String phone;
+
+    @Email
+    @Size(max = 120)
+    @Column(length = 120)
+    private String email;
 
     @Column(nullable = false)
     private boolean active = true;

@@ -7,6 +7,8 @@ public record EmployeeResponse(
         String fullName,
         String role,
         String specialty,
+        String phone,
+        String email,
         boolean active
 ) {
     public static EmployeeResponse from(Employee employee) {
@@ -15,6 +17,8 @@ public record EmployeeResponse(
                 employee.getFullName(),
                 employee.getRole(),
                 employee.getSpecialty(),
+                employee.getPhone(),
+                employee.getEmail(),
                 employee.isActive()
         );
     }

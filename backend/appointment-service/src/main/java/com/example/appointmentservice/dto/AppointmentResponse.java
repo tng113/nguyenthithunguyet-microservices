@@ -9,7 +9,10 @@ public record AppointmentResponse(
         Long doctorId,
         LocalDateTime appointmentAt,
         String reason,
-        Appointment.Status status
+        String notes,
+        Appointment.Status status,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
 ) {
     public static AppointmentResponse from(Appointment appointment) {
         return new AppointmentResponse(
@@ -18,7 +21,10 @@ public record AppointmentResponse(
                 appointment.getDoctorId(),
                 appointment.getAppointmentAt(),
                 appointment.getReason(),
-                appointment.getStatus()
+                appointment.getNotes(),
+                appointment.getStatus(),
+                appointment.getCreatedAt(),
+                appointment.getUpdatedAt()
         );
     }
 }

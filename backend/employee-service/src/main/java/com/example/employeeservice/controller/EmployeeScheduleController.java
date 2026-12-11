@@ -2,12 +2,16 @@ package com.example.employeeservice.controller;
 
 import com.example.employeeservice.dto.EmployeeScheduleRequest;
 import com.example.employeeservice.dto.EmployeeScheduleResponse;
+import com.example.employeeservice.dto.PageResponse;
 import com.example.employeeservice.entity.Employee;
 import com.example.employeeservice.entity.EmployeeSchedule;
 import com.example.employeeservice.service.EmployeeScheduleService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -24,21 +28,42 @@ public class EmployeeScheduleController {
     }
 
     @GetMapping
-    public List<EmployeeSchedule> getAll() {
-        return service.getAll();
+    public List<EmployeeScheduleResponse> getAll(
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return service.getAll(doctorId, date).stream()
+                .map(EmployeeScheduleResponse::from)
+                .toList();
+    }
+
+    @GetMapping("/search")
+    public PageResponse<EmployeeScheduleResponse> search(
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<EmployeeScheduleResponse> result = service.search(
+                        doctorId,
+                        date,
+                        PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                                Sort.by(Sort.Direction.DESC, "workDate").and(Sort.by("startTime"))))
+                .map(EmployeeScheduleResponse::from);
+        return PageResponse.from(result);
     }
 
     @GetMapping("/doctor/{doctorId}")
-    public List<EmployeeSchedule> getDoctorSchedules(
+    public List<EmployeeScheduleResponse> getDoctorSchedules(
             @PathVariable Long doctorId,
             @RequestParam("date")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return service.findByDoctorAndDate(doctorId, date);
+        return service.findByDoctorAndDate(doctorId, date).stream()
+                .map(EmployeeScheduleResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public EmployeeSchedule getById(@PathVariable Long id) {
-        return service.getById(id);
+    public EmployeeScheduleResponse getById(@PathVariable Long id) {
+        return EmployeeScheduleResponse.from(service.getById(id));
     }
 
     @PostMapping

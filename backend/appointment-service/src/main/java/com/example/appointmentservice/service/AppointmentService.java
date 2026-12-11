@@ -6,15 +6,23 @@ import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.messaging.AppointmentEventProducer;
 import com.example.appointmentservice.repository.AppointmentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 
 @Service
 public class AppointmentService {
+
+    private static final Logger log = LoggerFactory.getLogger(AppointmentService.class);
 
     private final AppointmentRepository repository;
     private final EmployeeClient employeeClient;
@@ -32,8 +40,20 @@ public class AppointmentService {
         return employeeClient.getById(doctorId);
     }
 
-    public List<Appointment> getAll() {
-        return repository.findAll();
+    public List<Appointment> getAll(Appointment.Status status, Long doctorId, Long patientId, LocalDate date, String keyword) {
+        String normalizedKeyword = normalizeBlank(keyword);
+        if (status == null && doctorId == null && patientId == null && date == null && normalizedKeyword == null) {
+            return repository.findAll();
+        }
+        LocalDateTime startOfDay = date != null ? date.atStartOfDay() : null;
+        LocalDateTime endOfDay = date != null ? date.plusDays(1).atStartOfDay() : null;
+        return repository.searchList(status, doctorId, patientId, startOfDay, endOfDay, normalizedKeyword);
+    }
+
+    public Page<Appointment> search(Appointment.Status status, Long doctorId, Long patientId, LocalDate date, String keyword, Pageable pageable) {
+        LocalDateTime startOfDay = date != null ? date.atStartOfDay() : null;
+        LocalDateTime endOfDay = date != null ? date.plusDays(1).atStartOfDay() : null;
+        return repository.searchPage(status, doctorId, patientId, startOfDay, endOfDay, normalizeBlank(keyword), pageable);
     }
 
     public Appointment getById(Long id) {
@@ -43,6 +63,12 @@ public class AppointmentService {
     }
 
     public Appointment create(Appointment input) {
+        if (repository.existsByPatientIdAndDoctorIdAndAppointmentAtAndStatusNot(
+                input.getPatientId(), input.getDoctorId(), input.getAppointmentAt(), Appointment.Status.CANCELLED)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Bệnh nhân đã có lịch hẹn trùng giờ với bác sĩ này");
+        }
+
         DoctorResponse doctor = getDoctor(input.getDoctorId());
         if (!"DOCTOR".equals(doctor.role()) || !doctor.active()) {
             throw new ResponseStatusException(
@@ -65,6 +91,9 @@ public class AppointmentService {
 
         input.setStatus(Appointment.Status.PENDING);
         Appointment appointment = saveAppointment(new Appointment(), input);
+        log.info("Tạo lịch hẹn mới id={}, patientId={}, doctorId={}, at={}",
+                appointment.getId(), appointment.getPatientId(), appointment.getDoctorId(), appointment.getAppointmentAt());
+
         eventProducer.publish(new AppointmentBookedEvent(
                 appointment.getId(),
                 appointment.getPatientId(),
@@ -75,11 +104,55 @@ public class AppointmentService {
     }
 
     public Appointment update(Long id, Appointment input) {
-        return saveAppointment(getById(id), input);
+        Appointment existing = getById(id);
+        if (existing.getStatus() == Appointment.Status.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Lịch hẹn đã hoàn tất khám, không được phép chỉnh sửa");
+        }
+        validateStatusTransition(existing.getStatus(), input.getStatus());
+        Appointment saved = saveAppointment(existing, input);
+        log.info("Cập nhật lịch hẹn id={}, status={}", saved.getId(), saved.getStatus());
+        return saved;
+    }
+
+    public Appointment updateStatus(Long id, Appointment.Status newStatus, String notes) {
+        Appointment existing = getById(id);
+        validateStatusTransition(existing.getStatus(), newStatus);
+        existing.setStatus(newStatus);
+        if (notes != null && !notes.isBlank()) {
+            existing.setNotes(notes.trim());
+        }
+        Appointment saved = repository.save(existing);
+        log.info("Cập nhật trạng thái lịch hẹn id={} -> {}", saved.getId(), saved.getStatus());
+        return saved;
     }
 
     public void delete(Long id) {
-        repository.delete(getById(id));
+        Appointment existing = getById(id);
+        if (existing.getStatus() == Appointment.Status.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Lịch hẹn đã hoàn tất khám, không được phép xóa");
+        }
+        repository.delete(existing);
+        log.info("Đã xóa lịch hẹn id={}", id);
+    }
+
+    private void validateStatusTransition(Appointment.Status current, Appointment.Status next) {
+        if (next == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Trạng thái lịch hẹn không được để null");
+        }
+        if (current == next) {
+            return;
+        }
+        if (current == Appointment.Status.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Lịch hẹn đã hoàn tất, không thể chuyển trạng thái khác");
+        }
+        if (current == Appointment.Status.CANCELLED && next != Appointment.Status.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Lịch hẹn đã hủy, không thể khôi phục");
+        }
     }
 
     private Appointment saveAppointment(Appointment appointment, Appointment input) {
@@ -92,7 +165,14 @@ public class AppointmentService {
         appointment.setDoctorId(input.getDoctorId());
         appointment.setAppointmentAt(input.getAppointmentAt());
         appointment.setReason(input.getReason());
+        if (input.getNotes() != null) {
+            appointment.setNotes(input.getNotes());
+        }
         appointment.setStatus(input.getStatus());
         return repository.save(appointment);
+    }
+
+    private String normalizeBlank(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 }

@@ -1,15 +1,17 @@
 package com.example.appointmentservice.controller;
 
-import com.example.appointmentservice.dto.AppointmentRequest;
-import com.example.appointmentservice.dto.AppointmentResponse;
-import com.example.appointmentservice.dto.AppointmentUpdateRequest;
-import com.example.appointmentservice.dto.DoctorResponse;
+import com.example.appointmentservice.dto.*;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.service.AppointmentService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -23,10 +25,32 @@ public class AppointmentController {
     }
 
     @GetMapping
-    public List<AppointmentResponse> getAll() {
-        return service.getAll().stream()
+    public List<AppointmentResponse> getAll(
+            @RequestParam(required = false) Appointment.Status status,
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) Long patientId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String keyword) {
+        return service.getAll(status, doctorId, patientId, date, keyword).stream()
                 .map(AppointmentResponse::from)
                 .toList();
+    }
+
+    @GetMapping("/search")
+    public PageResponse<AppointmentResponse> search(
+            @RequestParam(required = false) Appointment.Status status,
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) Long patientId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<AppointmentResponse> result = service.search(
+                        status, doctorId, patientId, date, keyword,
+                        PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                                Sort.by(Sort.Direction.DESC, "appointmentAt")))
+                .map(AppointmentResponse::from);
+        return PageResponse.from(result);
     }
 
     @GetMapping("/{id}")
@@ -46,7 +70,7 @@ public class AppointmentController {
         appointment.setPatientId(request.patientId());
         appointment.setDoctorId(request.doctorId());
         appointment.setAppointmentAt(request.appointmentAt());
-        appointment.setReason(request.reason());
+        appointment.setReason(request.reason() != null ? request.reason().trim() : null);
         appointment.setStatus(Appointment.Status.PENDING);
 
         return AppointmentResponse.from(service.create(appointment));
@@ -60,10 +84,18 @@ public class AppointmentController {
         appointment.setPatientId(request.patientId());
         appointment.setDoctorId(request.doctorId());
         appointment.setAppointmentAt(request.appointmentAt());
-        appointment.setReason(request.reason());
+        appointment.setReason(request.reason() != null ? request.reason().trim() : null);
         appointment.setStatus(request.status());
 
         return AppointmentResponse.from(service.update(id, appointment));
+    }
+
+    @PatchMapping("/{id}/status")
+    public AppointmentResponse updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody AppointmentStatusUpdateRequest request) {
+        return AppointmentResponse.from(
+                service.updateStatus(id, request.status(), request.notes()));
     }
 
     @DeleteMapping("/{id}")

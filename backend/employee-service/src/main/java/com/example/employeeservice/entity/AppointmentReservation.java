@@ -56,6 +56,6 @@ public class AppointmentReservation {
     }
 
     public enum Status {
-        RESERVED, REJECTED
+        RESERVED, REJECTED, CANCELLED
     }
 }
