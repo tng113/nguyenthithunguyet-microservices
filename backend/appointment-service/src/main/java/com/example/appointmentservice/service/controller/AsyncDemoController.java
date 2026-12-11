@@ -1,6 +1,6 @@
 package com.example.appointmentservice.controller;
 
-import com.example.appointmentservice.service.EmailService;
+import com.example.appointmentservice.service.AsyncEmailService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/demo")
 public class AsyncDemoController {
 
-    private final EmailService emailService;
+    private final AsyncEmailService emailService;
 
-    public AsyncDemoController(EmailService emailService) {
+    public AsyncDemoController(AsyncEmailService emailService) {
         this.emailService = emailService;
     }
 
