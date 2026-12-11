@@ -1,16 +1,17 @@
 package com.example.appointmentservice.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
 
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+
     public void sendEmail() throws InterruptedException {
-        System.out.println("Bắt đầu mô phỏng gửi email");
-        System.out.println("Email Thread: " + Thread.currentThread().getName());
-
+        log.info("Bắt đầu mô phỏng gửi email trên thread={}", Thread.currentThread().getName());
         Thread.sleep(5000);
-
-        System.out.println("Hoàn tất mô phỏng gửi email");
+        log.info("Hoàn tất mô phỏng gửi email");
     }
 }

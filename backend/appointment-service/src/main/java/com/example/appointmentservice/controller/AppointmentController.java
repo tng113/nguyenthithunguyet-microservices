@@ -63,6 +63,11 @@ public class AppointmentController {
         return service.getDoctor(id);
     }
 
+    @GetMapping("/patient/{id}")
+    public PatientResponse getPatient(@PathVariable Long id) {
+        return service.getPatient(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AppointmentResponse create(@Valid @RequestBody AppointmentRequest request) {

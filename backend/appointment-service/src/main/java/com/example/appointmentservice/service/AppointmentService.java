@@ -1,8 +1,12 @@
 package com.example.appointmentservice.service;
 
 import com.example.appointmentservice.client.EmployeeClient;
+import com.example.appointmentservice.client.PatientClient;
 import com.example.appointmentservice.dto.AppointmentBookedEvent;
+import com.example.appointmentservice.dto.AppointmentCancelledEvent;
+import com.example.appointmentservice.dto.ClinicNotificationEvent;
 import com.example.appointmentservice.dto.DoctorResponse;
+import com.example.appointmentservice.dto.PatientResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.messaging.AppointmentEventProducer;
 import com.example.appointmentservice.repository.AppointmentRepository;
@@ -26,18 +30,25 @@ public class AppointmentService {
 
     private final AppointmentRepository repository;
     private final EmployeeClient employeeClient;
+    private final PatientClient patientClient;
     private final AppointmentEventProducer eventProducer;
 
     public AppointmentService(AppointmentRepository repository,
                               EmployeeClient employeeClient,
+                              PatientClient patientClient,
                               AppointmentEventProducer eventProducer) {
         this.repository = repository;
         this.employeeClient = employeeClient;
+        this.patientClient = patientClient;
         this.eventProducer = eventProducer;
     }
 
     public DoctorResponse getDoctor(Long doctorId) {
         return employeeClient.getById(doctorId);
+    }
+
+    public PatientResponse getPatient(Long patientId) {
+        return patientClient.getById(patientId);
     }
 
     public List<Appointment> getAll(Appointment.Status status, Long doctorId, Long patientId, LocalDate date, String keyword) {
@@ -67,6 +78,12 @@ public class AppointmentService {
                 input.getPatientId(), input.getDoctorId(), input.getAppointmentAt(), Appointment.Status.CANCELLED)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Bệnh nhân đã có lịch hẹn trùng giờ với bác sĩ này");
+        }
+
+        PatientResponse patient = getPatient(input.getPatientId());
+        if (!patient.active()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Hồ sơ bệnh nhân đang ngừng hoạt động");
         }
 
         DoctorResponse doctor = getDoctor(input.getDoctorId());
@@ -100,6 +117,14 @@ public class AppointmentService {
                 appointment.getDoctorId(),
                 appointment.getAppointmentAt(),
                 appointment.getReason()));
+
+        eventProducer.publishNotification("booked", new ClinicNotificationEvent(
+                "APPOINTMENT_BOOKED",
+                "Đặt lịch khám mới #" + appointment.getId(),
+                "Bệnh nhân " + patient.fullName() + " đặt lịch khám với " + doctor.fullName()
+                        + " lúc " + appointment.getAppointmentAt().toString().replace('T', ' '),
+                appointment.getId()));
+
         return appointment;
     }
 
@@ -109,21 +134,31 @@ public class AppointmentService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Lịch hẹn đã hoàn tất khám, không được phép chỉnh sửa");
         }
-        validateStatusTransition(existing.getStatus(), input.getStatus());
+        Appointment.Status previousStatus = existing.getStatus();
+        validateStatusTransition(previousStatus, input.getStatus());
         Appointment saved = saveAppointment(existing, input);
         log.info("Cập nhật lịch hẹn id={}, status={}", saved.getId(), saved.getStatus());
+
+        if (previousStatus != Appointment.Status.CANCELLED && saved.getStatus() == Appointment.Status.CANCELLED) {
+            publishCancellation(saved);
+        }
         return saved;
     }
 
     public Appointment updateStatus(Long id, Appointment.Status newStatus, String notes) {
         Appointment existing = getById(id);
-        validateStatusTransition(existing.getStatus(), newStatus);
+        Appointment.Status previousStatus = existing.getStatus();
+        validateStatusTransition(previousStatus, newStatus);
         existing.setStatus(newStatus);
         if (notes != null && !notes.isBlank()) {
             existing.setNotes(notes.trim());
         }
         Appointment saved = repository.save(existing);
         log.info("Cập nhật trạng thái lịch hẹn id={} -> {}", saved.getId(), saved.getStatus());
+
+        if (previousStatus != Appointment.Status.CANCELLED && saved.getStatus() == Appointment.Status.CANCELLED) {
+            publishCancellation(saved);
+        }
         return saved;
     }
 
@@ -135,6 +170,18 @@ public class AppointmentService {
         }
         repository.delete(existing);
         log.info("Đã xóa lịch hẹn id={}", id);
+    }
+
+    private void publishCancellation(Appointment appointment) {
+        eventProducer.publishCancelled(new AppointmentCancelledEvent(
+                appointment.getId(),
+                appointment.getDoctorId(),
+                appointment.getNotes() != null ? appointment.getNotes() : "Lịch hẹn đã bị hủy"));
+        eventProducer.publishNotification("cancelled", new ClinicNotificationEvent(
+                "APPOINTMENT_CANCELLED",
+                "Hủy lịch hẹn #" + appointment.getId(),
+                "Lịch hẹn #" + appointment.getId() + " đã được hủy và hoàn trả chỗ ca trực.",
+                appointment.getId()));
     }
 
     private void validateStatusTransition(Appointment.Status current, Appointment.Status next) {

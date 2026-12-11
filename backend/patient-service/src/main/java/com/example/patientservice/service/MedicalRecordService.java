@@ -1,7 +1,11 @@
 package com.example.patientservice.service;
 
+import com.example.patientservice.client.AppointmentClient;
+import com.example.patientservice.dto.AppointmentSummaryResponse;
+import com.example.patientservice.dto.MedicalRecordCreatedEvent;
 import com.example.patientservice.entity.MedicalRecord;
 import com.example.patientservice.entity.Patient;
+import com.example.patientservice.messaging.MedicalRecordEventProducer;
 import com.example.patientservice.repository.MedicalRecordRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,11 +25,17 @@ public class MedicalRecordService {
 
     private final MedicalRecordRepository repository;
     private final PatientService patientService;
+    private final AppointmentClient appointmentClient;
+    private final MedicalRecordEventProducer eventProducer;
 
     public MedicalRecordService(MedicalRecordRepository repository,
-                                PatientService patientService) {
+                                PatientService patientService,
+                                AppointmentClient appointmentClient,
+                                MedicalRecordEventProducer eventProducer) {
         this.repository = repository;
         this.patientService = patientService;
+        this.appointmentClient = appointmentClient;
+        this.eventProducer = eventProducer;
     }
 
     public List<MedicalRecord> getAll(Long patientId, Long doctorId, Long appointmentId, String keyword) {
@@ -66,12 +76,38 @@ public class MedicalRecordService {
                     HttpStatus.BAD_REQUEST, "Hồ sơ bệnh nhân đang ngừng hoạt động");
         }
 
+        AppointmentSummaryResponse appointment = appointmentClient.getById(input.getAppointmentId());
+        if ("CANCELLED".equals(appointment.status())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Không thể lập hồ sơ khám cho lịch hẹn đã hủy");
+        }
+        if ("COMPLETED".equals(appointment.status())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Lịch hẹn này đã hoàn tất khám");
+        }
+        if (!patientId.equals(appointment.patientId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Bệnh nhân không khớp với lịch hẹn #" + appointment.id());
+        }
+
         input.setId(null);
         input.setPatient(patient);
+        input.setDoctorId(appointment.doctorId());
         normalizeFees(input);
+
         MedicalRecord saved = repository.save(input);
         log.info("Tạo hồ sơ khám id={}, appointmentId={}, patientId={}",
                 saved.getId(), saved.getAppointmentId(), patientId);
+
+        eventProducer.publishCreated(new MedicalRecordCreatedEvent(
+                saved.getId(),
+                saved.getAppointmentId(),
+                patient.getId(),
+                saved.getDoctorId(),
+                saved.getConsultationFee(),
+                saved.getMedicineFee(),
+                saved.getDiagnosis(),
+                saved.getExaminedAt()));
         return saved;
     }
 

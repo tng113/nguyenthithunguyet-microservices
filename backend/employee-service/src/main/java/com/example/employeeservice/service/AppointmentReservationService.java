@@ -1,6 +1,7 @@
 package com.example.employeeservice.service;
 
 import com.example.employeeservice.dto.AppointmentBookedEvent;
+import com.example.employeeservice.dto.AppointmentCancelledEvent;
 import com.example.employeeservice.entity.AppointmentReservation;
 import com.example.employeeservice.entity.Employee;
 import com.example.employeeservice.entity.EmployeeSchedule;
@@ -10,17 +11,22 @@ import com.example.employeeservice.repository.EmployeeScheduleRepository;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Set;
 
+import static com.example.employeeservice.entity.AppointmentReservation.Status.CANCELLED;
 import static com.example.employeeservice.entity.AppointmentReservation.Status.REJECTED;
 import static com.example.employeeservice.entity.AppointmentReservation.Status.RESERVED;
 
 @Service
 public class AppointmentReservationService {
+
+    private static final Logger log = LoggerFactory.getLogger(AppointmentReservationService.class);
 
     private final AppointmentReservationRepository reservationRepository;
     private final EmployeeRepository employeeRepository;
@@ -53,6 +59,7 @@ public class AppointmentReservationService {
 
         var existing = reservationRepository.findByAppointmentId(event.appointmentId());
         if (existing.isPresent()) {
+            log.info("Bỏ qua message trùng lặp appointmentId={}", event.appointmentId());
             return existing.get();
         }
 
@@ -90,6 +97,24 @@ public class AppointmentReservationService {
         reservation.setSchedule(matchingSchedule);
         reservation.setStatus(RESERVED);
         return reservationRepository.save(reservation);
+    }
+
+    @Transactional
+    public void cancelReservation(AppointmentCancelledEvent event) {
+        if (event == null || event.appointmentId() == null) {
+            throw new AmqpRejectAndDontRequeueException("Invalid appointment cancelled event");
+        }
+        reservationRepository.findByAppointmentId(event.appointmentId())
+                .ifPresent(reservation -> {
+                    if (reservation.getStatus() == CANCELLED) {
+                        log.info("Giữ chỗ appointmentId={} đã ở trạng thái CANCELLED", event.appointmentId());
+                        return;
+                    }
+                    reservation.setStatus(CANCELLED);
+                    reservation.setRejectionReason(event.reason());
+                    reservationRepository.save(reservation);
+                    log.info("Đã giải phóng giữ chỗ ca trực cho appointmentId={}", event.appointmentId());
+                });
     }
 
     public List<AppointmentReservation> getAll() {

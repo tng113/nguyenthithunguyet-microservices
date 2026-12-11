@@ -17,15 +17,8 @@ public class AsyncDemoController {
 
     @PostMapping("/appointment")
     public String simulateAppointment() throws InterruptedException {
-        System.out.println("Bắt đầu mô phỏng đặt lịch");
-        System.out.println("Request Thread: " + Thread.currentThread().getName());
-
         Thread.sleep(1000);
-        System.out.println("Hoàn tất bước mô phỏng đặt lịch");
-
         emailService.sendEmail();
-
-        System.out.println("Trả response cho client");
         return "Mô phỏng đặt lịch thành công";
     }
 }

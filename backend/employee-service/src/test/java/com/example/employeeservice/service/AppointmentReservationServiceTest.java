@@ -1,6 +1,7 @@
 package com.example.employeeservice.service;
 
 import com.example.employeeservice.dto.AppointmentBookedEvent;
+import com.example.employeeservice.dto.AppointmentCancelledEvent;
 import com.example.employeeservice.entity.AppointmentReservation;
 import com.example.employeeservice.entity.Employee;
 import com.example.employeeservice.entity.EmployeeSchedule;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static com.example.employeeservice.entity.AppointmentReservation.Status.CANCELLED;
 import static com.example.employeeservice.entity.AppointmentReservation.Status.REJECTED;
 import static com.example.employeeservice.entity.AppointmentReservation.Status.RESERVED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -106,5 +108,19 @@ class AppointmentReservationServiceTest {
         AppointmentReservation result = service.reserve(event);
 
         assertSame(existing, result);
+    }
+
+    @Test
+    void cancelReservationReleasesSlotIdempotently() {
+        AppointmentReservation existing = new AppointmentReservation();
+        existing.setAppointmentId(event.appointmentId());
+        existing.setStatus(RESERVED);
+        when(reservationRepository.findByAppointmentId(event.appointmentId()))
+                .thenReturn(Optional.of(existing));
+
+        service.cancelReservation(new AppointmentCancelledEvent(event.appointmentId(), 7L, "Bệnh nhân bận"));
+
+        assertEquals(CANCELLED, existing.getStatus());
+        verify(reservationRepository).save(existing);
     }
 }
