@@ -1,31 +1,23 @@
 import { useState } from 'react'
 import { AuthContext } from './context'
-const SESSION_KEY = 'wellnest-admin-authenticated'
+import * as authService from '../services/authService'
 
 export function AuthProvider({ children }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => sessionStorage.getItem(SESSION_KEY) === 'true',
-  )
+  const [user, setUser] = useState(() => authService.getCurrentUser())
 
   function login(username, password) {
-    const valid = username.trim().toLowerCase() === 'admin@wellnest.local'
-      && password === 'admin123'
-
-    if (valid) {
-      sessionStorage.setItem(SESSION_KEY, 'true')
-      setIsAuthenticated(true)
-    }
-
-    return valid
+    const loggedIn = authService.login(username, password)
+    setUser(loggedIn)
+    return loggedIn !== null
   }
 
   function logout() {
-    sessionStorage.removeItem(SESSION_KEY)
-    setIsAuthenticated(false)
+    authService.logout()
+    setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: user !== null, login, logout }}>
       {children}
     </AuthContext.Provider>
   )
