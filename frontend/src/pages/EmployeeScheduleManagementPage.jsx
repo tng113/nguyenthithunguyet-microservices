@@ -1,11 +1,7 @@
 import '../wellnest-management.css'
-import axios from 'axios'
 import { useEffect, useState } from 'react'
-
-const employeeApi = axios.create({
-  baseURL: import.meta.env.VITE_EMPLOYEE_API_URL,
-})
-const schedulePath = '/employee-schedules'
+import { errorMessage, isCancel } from '../services/api'
+import { employeeService, scheduleService } from '../services/clinicServices'
 
 const emptyForm = {
   doctorId: '',
@@ -21,6 +17,7 @@ export default function EmployeeScheduleManagementPage() {
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -28,16 +25,16 @@ export default function EmployeeScheduleManagementPage() {
     const options = { signal: controller.signal }
 
     Promise.all([
-      employeeApi.get(schedulePath, options),
-      employeeApi.get('/employees', options),
+      scheduleService.getAll(undefined, options),
+      employeeService.getAll(undefined, options),
     ])
-      .then(([scheduleResponse, employeeResponse]) => {
-        setSchedules(scheduleResponse.data)
-        setDoctors(employeeResponse.data.filter(employee => employee.role === 'DOCTOR'))
+      .then(([scheduleData, employeeData]) => {
+        setSchedules(scheduleData)
+        setDoctors(employeeData.filter(employee => employee.role === 'DOCTOR'))
       })
-      .catch(error => {
-        if (!axios.isCancel(error)) {
-          setError('Không tải được danh sách ca trực hoặc bác sĩ.')
+      .catch(err => {
+        if (!isCancel(err)) {
+          setError(errorMessage(err, 'Không tải được danh sách ca trực hoặc bác sĩ.'))
         }
       })
 
@@ -56,6 +53,7 @@ export default function EmployeeScheduleManagementPage() {
 
   function editSchedule(schedule) {
     setError('')
+    setNotice('')
     setEditingId(schedule.id)
     setForm({
       doctorId: String(schedule.employee.id),
@@ -70,6 +68,7 @@ export default function EmployeeScheduleManagementPage() {
     event.preventDefault()
     setBusy(true)
     setError('')
+    setNotice('')
 
     const payload = {
       employee: { id: Number(form.doctorId) },
@@ -81,17 +80,19 @@ export default function EmployeeScheduleManagementPage() {
 
     try {
       if (editingId === null) {
-        const { data } = await employeeApi.post(schedulePath, payload)
+        const data = await scheduleService.create(payload)
         setSchedules(current => [...current, data])
+        setNotice('Thêm ca trực thành công.')
       } else {
-        const { data } = await employeeApi.put(`${schedulePath}/${editingId}`, payload)
+        const data = await scheduleService.update(editingId, payload)
         setSchedules(current => current.map(schedule =>
           schedule.id === editingId ? data : schedule
         ))
+        setNotice('Cập nhật ca trực thành công.')
       }
       resetForm()
-    } catch (error) {
-      setError(error.response?.data?.message ?? 'Không lưu được ca trực.')
+    } catch (err) {
+      setError(errorMessage(err, 'Không lưu được ca trực.'))
     } finally {
       setBusy(false)
     }
@@ -102,12 +103,14 @@ export default function EmployeeScheduleManagementPage() {
 
     setBusy(true)
     setError('')
+    setNotice('')
     try {
-      await employeeApi.delete(`${schedulePath}/${schedule.id}`)
+      await scheduleService.remove(schedule.id)
       setSchedules(current => current.filter(row => row.id !== schedule.id))
       if (editingId === schedule.id) resetForm()
-    } catch (error) {
-      setError(error.response?.data?.message ?? 'Không xóa được ca trực.')
+      setNotice('Đã xóa ca trực.')
+    } catch (err) {
+      setError(errorMessage(err, 'Không xóa được ca trực.'))
     } finally {
       setBusy(false)
     }
@@ -162,41 +165,42 @@ export default function EmployeeScheduleManagementPage() {
         </fieldset>
       </form>
 
+      {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {!error && schedules === null && <p>Đang tải ca trực…</p>}
       {schedules?.length === 0 && <p>Chưa có ca trực.</p>}
 
       {schedules?.length > 0 && (
         <div className="wn-manage-table" tabIndex={0} role="region" aria-label="Danh sách">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">ID</th>
-              <th scope="col">Bác sĩ</th>
-              <th scope="col">Ngày trực</th>
-              <th scope="col">Giờ trực</th>
-              <th scope="col">Số bệnh nhân tối đa</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {schedules.map(schedule => (
-              <tr key={schedule.id}>
-                <td>{schedule.id}</td>
-                <td>{schedule.employee.fullName}</td>
-                <td>{schedule.workDate}</td>
-                <td>{schedule.startTime.slice(0, 5)}–{schedule.endTime.slice(0, 5)}</td>
-                <td>{schedule.maxPatients}</td>
-                <td>
-                  <button type="button" disabled={busy}
-                    onClick={() => editSchedule(schedule)}>Sửa</button>
-                  <button className="wn-delete" type="button" disabled={busy}
-                    onClick={() => deleteSchedule(schedule)}>Xóa</button>
-                </td>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Bác sĩ</th>
+                <th scope="col">Ngày trực</th>
+                <th scope="col">Giờ trực</th>
+                <th scope="col">Số bệnh nhân tối đa</th>
+                <th scope="col">Thao tác</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {schedules.map(schedule => (
+                <tr key={schedule.id}>
+                  <td>{schedule.id}</td>
+                  <td>{schedule.employee.fullName}</td>
+                  <td>{schedule.workDate}</td>
+                  <td>{schedule.startTime.slice(0, 5)}–{schedule.endTime.slice(0, 5)}</td>
+                  <td>{schedule.maxPatients}</td>
+                  <td>
+                    <button type="button" disabled={busy}
+                      onClick={() => editSchedule(schedule)}>Sửa</button>
+                    <button className="wn-delete" type="button" disabled={busy}
+                      onClick={() => deleteSchedule(schedule)}>Xóa</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </section>
