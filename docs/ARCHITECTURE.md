@@ -41,15 +41,15 @@ nguyenthithunguyet-microservices/
 ├── frontend/                    # ReactJS + Vite (Port 5173)
 │   └── src/
 │       ├── assets/
-│       ├── components/
-│       ├── layouts/
+│       ├── auth/
 │       ├── pages/
-│       ├── routes/
-│       ├── services/
 │       ├── App.jsx
+│       ├── WellNest.jsx
 │       └── main.jsx
 ├── database/                    # Script SQL khởi tạo DB và dữ liệu mẫu
-├── docs/                        # Tài liệu kiến trúc, Postman, file Excel kiểm thử
+├── docs/                        # Tài liệu kiến trúc và kịch bản kiểm thử
 ├── .gitignore
 └── README.md
 ```
+
+Giao diện quản trị được bảo vệ bằng đăng nhập giả lập lưu trong `sessionStorage`. Cơ chế này chỉ phục vụ demo; API backend hiện không được bảo vệ bởi đăng nhập này.
