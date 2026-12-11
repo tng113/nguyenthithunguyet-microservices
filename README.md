@@ -24,6 +24,7 @@ Chi tiết API, database và các luồng sự kiện nằm trong [docs/ARCHITEC
 ## Cấu hình và chạy
 
 1. Tạo database theo thứ tự bằng các script trong `database/`: `01_employee_db.sql`, `02_patient_db.sql`, `03_appointment_db.sql`, `04_billing_db.sql`.
+   Nếu `appointment_db` đã được tạo từ phiên bản trước, chạy lại `03_appointment_db.sql` để bổ sung cột thời gian còn thiếu; script giữ nguyên các lịch hẹn hiện có.
 2. Với từng service backend, sao chép `.env.example` thành `.env`. Cập nhật thông tin tài khoản MySQL/SQL Server trong `.env`; không commit `.env`.
 3. Khởi động MySQL, SQL Server và RabbitMQ.
 4. Mở một PowerShell terminal cho mỗi service:
