@@ -1,5 +1,13 @@
-target/
+**/target/
+**/logs/
+*.log
 .idea/
 .vscode/
 .env
-*.log
+**/.env
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+tmp/
+**/tmp/
