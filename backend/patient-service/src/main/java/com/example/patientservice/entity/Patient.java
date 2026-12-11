@@ -45,7 +45,7 @@ public class Patient {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = PatientGenderConverter.class)
     @Column(nullable = false, length = 15)
     private Gender gender = Gender.OTHER;
 
