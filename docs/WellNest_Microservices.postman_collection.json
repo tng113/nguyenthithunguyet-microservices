@@ -1,0 +1,282 @@
+{
+  "info": {
+    "name": "WellNest Microservices API (Labs 02-05)",
+    "_postman_id": "a7c2e1b0-4f3a-4c6e-9c8b-212411010001",
+    "description": "Postman Collection cho đồ án WellNest (Nguyễn Thị Thu Nguyệt - MSSV 2124110100). Bao gồm CRUD 4 Microservices, Demo Lab 04 (@Async & RabbitMQ), Luồng nghiệp vụ End-to-End và kiểm thử Validation/Error.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "employeeUrl", "value": "http://localhost:8081/api" },
+    { "key": "appointmentUrl", "value": "http://localhost:8082/api" },
+    { "key": "patientUrl", "value": "http://localhost:8083/api" },
+    { "key": "billingUrl", "value": "http://localhost:8084/api" }
+  ],
+  "item": [
+    {
+      "name": "1. Employee Service (8081)",
+      "item": [
+        {
+          "name": "GET Danh sách nhân viên",
+          "request": { "method": "GET", "url": "{{employeeUrl}}/employees" }
+        },
+        {
+          "name": "GET Tìm kiếm & phân trang nhân viên",
+          "request": { "method": "GET", "url": "{{employeeUrl}}/employees/search?keyword=BS&page=0&size=5" }
+        },
+        {
+          "name": "GET Chi tiết nhân viên theo ID",
+          "request": { "method": "GET", "url": "{{employeeUrl}}/employees/1" }
+        },
+        {
+          "name": "POST Tạo bác sĩ mới",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"BS. Trần Minh Khoa\",\n  \"role\": \"DOCTOR\",\n  \"specialty\": \"Nội tổng quát\",\n  \"active\": true\n}"
+            },
+            "url": "{{employeeUrl}}/employees"
+          }
+        },
+        {
+          "name": "PUT Cập nhật nhân viên",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"BS. Trần Minh Khoa\",\n  \"role\": \"DOCTOR\",\n  \"specialty\": \"Tim mạch\",\n  \"active\": true\n}"
+            },
+            "url": "{{employeeUrl}}/employees/1"
+          }
+        },
+        {
+          "name": "GET Danh sách ca trực",
+          "request": { "method": "GET", "url": "{{employeeUrl}}/employee-schedules" }
+        },
+        {
+          "name": "GET Ca trực bác sĩ theo ngày",
+          "request": { "method": "GET", "url": "{{employeeUrl}}/employee-schedules/doctor/1?date=2026-12-12" }
+        },
+        {
+          "name": "POST Tạo ca trực bác sĩ",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employee\": { \"id\": 1 },\n  \"workDate\": \"2026-12-12\",\n  \"startTime\": \"08:00:00\",\n  \"endTime\": \"12:00:00\",\n  \"maxPatients\": 10\n}"
+            },
+            "url": "{{employeeUrl}}/employee-schedules"
+          }
+        },
+        {
+          "name": "GET Danh sách giữ chỗ lịch hẹn (RabbitMQ)",
+          "request": { "method": "GET", "url": "{{employeeUrl}}/appointment-reservations" }
+        }
+      ]
+    },
+    {
+      "name": "2. Appointment Service (8082)",
+      "item": [
+        {
+          "name": "GET Danh sách lịch hẹn",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/appointments" }
+        },
+        {
+          "name": "GET Tìm kiếm & phân trang lịch hẹn",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/appointments/search?status=PENDING&page=0&size=10" }
+        },
+        {
+          "name": "GET Chi tiết lịch hẹn",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/appointments/1" }
+        },
+        {
+          "name": "GET Kiểm tra RestClient -> Employee Service",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/appointments/doctor/1" }
+        },
+        {
+          "name": "GET Kiểm tra RestClient -> Patient Service",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/appointments/patient/1" }
+        },
+        {
+          "name": "POST Tạo lịch hẹn (RestClient + RabbitMQ)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 1,\n  \"doctorId\": 1,\n  \"appointmentAt\": \"2026-12-12T09:00:00\",\n  \"reason\": \"Khám sức khỏe định kỳ\"\n}"
+            },
+            "url": "{{appointmentUrl}}/appointments"
+          }
+        },
+        {
+          "name": "PATCH Cập nhật trạng thái lịch hẹn (CONFIRMED / CANCELLED)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"notes\": \"Đã gọi xác nhận với bệnh nhân\"\n}"
+            },
+            "url": "{{appointmentUrl}}/appointments/1/status"
+          }
+        },
+        {
+          "name": "GET Thông báo phòng khám",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/notifications" }
+        },
+        {
+          "name": "GET Số thông báo chưa đọc",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/notifications/unread-count" }
+        }
+      ]
+    },
+    {
+      "name": "3. Patient Service (8083)",
+      "item": [
+        {
+          "name": "GET Danh sách bệnh nhân",
+          "request": { "method": "GET", "url": "{{patientUrl}}/patients" }
+        },
+        {
+          "name": "GET Tìm kiếm & phân trang bệnh nhân",
+          "request": { "method": "GET", "url": "{{patientUrl}}/patients/search?keyword=Nguyen&page=0&size=10" }
+        },
+        {
+          "name": "POST Tạo bệnh nhân mới",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientCode\": \"BN-TEST01\",\n  \"fullName\": \"Nguyễn Văn Bình\",\n  \"phone\": \"0909123456\",\n  \"email\": \"binh.nguyen@example.com\",\n  \"dateOfBirth\": \"1996-05-15\",\n  \"gender\": \"MALE\",\n  \"address\": \"TP. Hồ Chí Minh\",\n  \"medicalHistory\": \"Không có tiền sử dị ứng\",\n  \"active\": true\n}"
+            },
+            "url": "{{patientUrl}}/patients"
+          }
+        },
+        {
+          "name": "GET Danh sách hồ sơ khám bệnh",
+          "request": { "method": "GET", "url": "{{patientUrl}}/medical-records" }
+        },
+        {
+          "name": "POST Lập hồ sơ khám (RestClient -> Appointment + RabbitMQ -> Billing)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": 1,\n  \"patientId\": 1,\n  \"doctorId\": 1,\n  \"symptoms\": \"Đau đầu, sốt nhẹ 2 ngày\",\n  \"diagnosis\": \"Cảm cúm thông thường\",\n  \"prescription\": \"Paracetamol 500mg x 10 viên\",\n  \"doctorNotes\": \"Nghỉ ngơi, uống đủ nước\",\n  \"consultationFee\": 200000,\n  \"medicineFee\": 85000\n}"
+            },
+            "url": "{{patientUrl}}/medical-records"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Billing Service (8084)",
+      "item": [
+        {
+          "name": "GET Danh mục dịch vụ khám",
+          "request": { "method": "GET", "url": "{{billingUrl}}/clinic-services" }
+        },
+        {
+          "name": "POST Tạo dịch vụ khám mới",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"DV-XQUANG\",\n  \"name\": \"Chụp X-Quang ngực thẳng\",\n  \"category\": \"IMAGING\",\n  \"unitPrice\": 250000,\n  \"description\": \"Chụp X-Quang kỹ thuật số\",\n  \"active\": true\n}"
+            },
+            "url": "{{billingUrl}}/clinic-services"
+          }
+        },
+        {
+          "name": "GET Danh sách hóa đơn",
+          "request": { "method": "GET", "url": "{{billingUrl}}/invoices" }
+        },
+        {
+          "name": "GET Tìm kiếm & phân trang hóa đơn",
+          "request": { "method": "GET", "url": "{{billingUrl}}/invoices/search?status=UNPAID&page=0&size=10" }
+        },
+        {
+          "name": "GET Thống kê doanh thu",
+          "request": { "method": "GET", "url": "{{billingUrl}}/invoices/summary" }
+        },
+        {
+          "name": "POST Tạo hóa đơn thủ công (RestClient -> Appointment & Patient)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": 2,\n  \"patientId\": 1,\n  \"doctorId\": 1,\n  \"consultationFee\": 200000,\n  \"medicineFee\": 50000,\n  \"serviceFee\": 30000,\n  \"discount\": 10000,\n  \"note\": \"Lập hóa đơn thủ công\"\n}"
+            },
+            "url": "{{billingUrl}}/invoices"
+          }
+        },
+        {
+          "name": "POST Thanh toán hóa đơn (RabbitMQ -> Notification)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"CASH\",\n  \"note\": \"Thu tiền mặt tại quầy\"\n}"
+            },
+            "url": "{{billingUrl}}/invoices/1/pay"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Lab 04 Demo (@Async & RabbitMQ)",
+      "item": [
+        {
+          "name": "POST Demo @Async (Appointment Service)",
+          "request": { "method": "POST", "url": "{{appointmentUrl}}/demo/appointment" }
+        },
+        {
+          "name": "POST Demo RabbitMQ email.queue",
+          "request": { "method": "POST", "url": "{{appointmentUrl}}/demo/message" }
+        }
+      ]
+    },
+    {
+      "name": "6. Validation & Error Cases (400 / 404 / 409)",
+      "item": [
+        {
+          "name": "400 Validation - Bệnh nhân thiếu SĐT",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\",\n  \"phone\": \"123\"\n}"
+            },
+            "url": "{{patientUrl}}/patients"
+          }
+        },
+        {
+          "name": "404 Not Found - Lịch hẹn không tồn tại",
+          "request": { "method": "GET", "url": "{{appointmentUrl}}/appointments/99999" }
+        },
+        {
+          "name": "400 Giảm giá vượt quá tổng phí",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": 1,\n  \"patientId\": 1,\n  \"doctorId\": 1,\n  \"consultationFee\": 100000,\n  \"discount\": 500000\n}"
+            },
+            "url": "{{billingUrl}}/invoices"
+          }
+        }
+      ]
+    }
+  ]
+}

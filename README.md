@@ -1,5 +1,11 @@
 # WellNest - Hệ thống quản lý phòng khám
 
+## Thông tin sinh viên và đề tài
+
+- **Sinh viên thực hiện:** Nguyễn Thị Thu Nguyệt
+- **MSSV:** `2124110100`
+- **Đề tài:** WellNest – Hệ thống Quản lý Phòng khám Đa khoa & Đặt lịch khám
+
 Đồ án microservices cho phòng khám đa khoa, gồm bốn dịch vụ Spring Boot, React/Vite, RabbitMQ và MySQL/SQL Server.
 
 ## Kiến trúc
@@ -12,7 +18,35 @@
 | Billing Service | 8084 | SQL Server `billing_db` | Dịch vụ phòng khám, hóa đơn, doanh thu |
 | Frontend | 5173 | — | Đặt lịch và giao diện quản trị |
 
-Chi tiết API, database và các luồng sự kiện nằm trong [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Chi tiết API, database, sơ đồ kiến trúc và các luồng sự kiện nằm trong [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Công nghệ sử dụng
+
+- **Backend:** Java 17, Spring Boot 4.2.0, Spring Web, Spring Data JPA, Jakarta Validation, Spring `RestClient`, Spring AMQP (RabbitMQ), SLF4J / Logback, Maven.
+- **Database:** MySQL (`employee_db`, `patient_db`) và Microsoft SQL Server (`appointment_db`, `billing_db`).
+- **Message Broker:** RabbitMQ (TopicExchange `wellnest.appointment.events`, Dead-Letter Queue, JSON MessageConverter).
+- **Frontend:** ReactJS 19, Vite 8, React Router v7, Axios (cấu hình tập trung tại `frontend/src/services/`).
+
+## Các chức năng và quy trình nghiệp vụ đã hoàn thành
+
+- **Giao diện Client (`/`):** Đặt lịch khám bệnh (chọn bệnh nhân, bác sĩ, kiểm tra ca trực theo thời gian thực qua API, gửi yêu cầu đặt lịch).
+- **Giao diện Admin (`/admin/*`):**
+  - Tổng quan (`DashboardPage`): thống kê lịch hẹn, ca trực bác sĩ, tổng bệnh nhân, doanh thu đã thu và bảng thông báo phòng khám.
+  - Quản lý CRUD đầy đủ: Nhân viên/Bác sĩ, Ca trực bác sĩ, Bệnh nhân, Lịch hẹn, Hồ sơ khám bệnh, Danh mục dịch vụ khám, Hóa đơn & Thanh toán/Doanh thu.
+- **Quy trình nghiệp vụ liên Microservices (RestClient + RabbitMQ):**
+  1. **Đặt lịch & Giữ chỗ ca trực:** `appointment-service` kiểm tra bệnh nhân (`patient-service`) và bác sĩ/ca trực (`employee-service`) bằng `RestClient`, lưu lịch hẹn và phát `appointment.created` -> `employee-service` giữ chỗ ca trực (chống trùng lặp theo `appointmentId`); khi hủy phát `appointment.cancelled` để giải phóng chỗ.
+  2. **Khám bệnh & Tự động lập hóa đơn:** `patient-service` kiểm tra lịch hẹn (`appointment-service`) bằng `RestClient`, lưu hồ sơ khám và phát `medical.record.created` -> `appointment-service` cập nhật lịch hẹn sang `COMPLETED`, `billing-service` tự động lập hóa đơn `UNPAID` (chống trùng lặp theo `appointmentId` và ràng buộc `UNIQUE`).
+  3. **Thanh toán hóa đơn & Thông báo:** `billing-service` kiểm tra hóa đơn, cập nhật `PAID` và phát thông báo `clinic.notification.invoice-paid` -> `appointment-service` lưu thông báo.
+- **Xử lý định kỳ & Idempotency:** `@Scheduled` nhắc lịch khám sắp tới mỗi giờ (`AppointmentReminderScheduler`), chống trùng lặp message qua `appointmentId` + `UNIQUE` constraint + Dead-Letter Queue.
+
+## Tài liệu và kiểm thử đính kèm
+
+- Kiến trúc hệ thống: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Tài liệu phân tích & thiết kế (Word): [docs/NguyenThiThuNguyet_MS_V2.docx](docs/NguyenThiThuNguyet_MS_V2.docx)
+- Kịch bản kiểm thử: [docs/TEST-PLAN.md](docs/TEST-PLAN.md)
+- Postman Collection: [docs/WellNest_Microservices.postman_collection.json](docs/WellNest_Microservices.postman_collection.json)
+- Excel tự kiểm thử: [docs/NguyenThiThuNguyet_2124110100.xlsx](docs/NguyenThiThuNguyet_2124110100.xlsx)
+- Mẫu Excel kiểm tra chéo: [docs/NguyenThiThuNguyet_2124110100_KiemTraCheo_Template.xlsx](docs/NguyenThiThuNguyet_2124110100_KiemTraCheo_Template.xlsx)
 
 ## Yêu cầu
 
@@ -51,10 +85,10 @@ Nếu đang dùng các port hoặc thông tin kết nối khác, cập nhật bi
 ## Đăng nhập giao diện quản trị (mock)
 
 - URL: `/login`
-- Email: `admin@wellnest.local`
-- Mật khẩu: `admin123`
+- Tài khoản 1 (Admin): `admin@wellnest.local` / `admin123`
+- Tài khoản 2 (Receptionist): `letan@wellnest.local` / `letan123`
 
-Đây chỉ là xác thực giả lập phía frontend để minh họa luồng đăng nhập; không bảo vệ API và không phù hợp môi trường production. Đặt lịch khám ở trang chủ không yêu cầu đăng nhập.
+Đây chỉ là xác thực giả lập phía frontend (`frontend/src/services/authService.js`) để minh họa luồng đăng nhập; không bảo vệ API và không phù hợp môi trường production. Đặt lịch khám ở trang chủ không yêu cầu đăng nhập.
 
 ## Kiểm thử
 
