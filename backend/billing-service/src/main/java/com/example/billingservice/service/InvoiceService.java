@@ -1,7 +1,14 @@
 package com.example.billingservice.service;
 
+import com.example.billingservice.client.AppointmentClient;
+import com.example.billingservice.client.PatientClient;
+import com.example.billingservice.dto.AppointmentSummaryResponse;
+import com.example.billingservice.dto.ClinicNotificationEvent;
+import com.example.billingservice.dto.MedicalRecordCreatedEvent;
+import com.example.billingservice.dto.PatientSummaryResponse;
 import com.example.billingservice.dto.RevenueSummaryResponse;
 import com.example.billingservice.entity.Invoice;
+import com.example.billingservice.messaging.BillingEventProducer;
 import com.example.billingservice.repository.InvoiceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,9 +29,18 @@ public class InvoiceService {
     private static final Logger log = LoggerFactory.getLogger(InvoiceService.class);
 
     private final InvoiceRepository repository;
+    private final AppointmentClient appointmentClient;
+    private final PatientClient patientClient;
+    private final BillingEventProducer billingEventProducer;
 
-    public InvoiceService(InvoiceRepository repository) {
+    public InvoiceService(InvoiceRepository repository,
+                          AppointmentClient appointmentClient,
+                          PatientClient patientClient,
+                          BillingEventProducer billingEventProducer) {
         this.repository = repository;
+        this.appointmentClient = appointmentClient;
+        this.patientClient = patientClient;
+        this.billingEventProducer = billingEventProducer;
     }
 
     public List<Invoice> getAll(Invoice.Status status, Long patientId, Long appointmentId, String keyword) {
@@ -60,13 +76,60 @@ public class InvoiceService {
                             "Lịch hẹn #" + input.getAppointmentId() + " đã có hóa đơn");
                 });
 
-        input.setId(null);
-        input.setInvoiceCode("HD-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
-        input.setStatus(Invoice.Status.UNPAID);
-        computeTotal(input);
-        Invoice saved = repository.save(input);
-        log.info("Lập hóa đơn mới code={}, appointmentId={}, total={}",
-                saved.getInvoiceCode(), saved.getAppointmentId(), saved.getTotalAmount());
+        AppointmentSummaryResponse appointment = appointmentClient.getById(input.getAppointmentId());
+        if ("CANCELLED".equals(appointment.status())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Không thể lập hóa đơn cho lịch hẹn đã hủy");
+        }
+        if (!input.getPatientId().equals(appointment.patientId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Bệnh nhân không khớp với lịch hẹn #" + appointment.id());
+        }
+
+        PatientSummaryResponse patient = patientClient.getById(input.getPatientId());
+        if (!patient.active()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Hồ sơ bệnh nhân đang ngừng hoạt động");
+        }
+
+        if (input.getDoctorId() == null) {
+            input.setDoctorId(appointment.doctorId());
+        }
+
+        Invoice saved = persistNewInvoice(input);
+        publishNotificationSafely("invoice-created", new ClinicNotificationEvent(
+                "INVOICE_CREATED",
+                "Đã lập hóa đơn",
+                "Hóa đơn " + saved.getInvoiceCode() + " cho lịch hẹn #" + saved.getAppointmentId()
+                        + " - tổng tiền " + saved.getTotalAmount(),
+                saved.getId()));
+        return saved;
+    }
+
+    public Invoice createFromMedicalRecord(MedicalRecordCreatedEvent event) {
+        var existing = repository.findByAppointmentId(event.appointmentId());
+        if (existing.isPresent()) {
+            log.warn("Bỏ qua message trùng: lịch hẹn #{} đã có hóa đơn", event.appointmentId());
+            return existing.get();
+        }
+
+        Invoice invoice = new Invoice();
+        invoice.setAppointmentId(event.appointmentId());
+        invoice.setPatientId(event.patientId());
+        invoice.setDoctorId(event.doctorId());
+        invoice.setConsultationFee(event.consultationFee());
+        invoice.setMedicineFee(event.medicineFee());
+        invoice.setServiceFee(BigDecimal.ZERO);
+        invoice.setDiscount(BigDecimal.ZERO);
+        invoice.setNote("Tự động lập từ hồ sơ khám #" + event.recordId());
+
+        Invoice saved = persistNewInvoice(invoice);
+        publishNotificationSafely("invoice-created", new ClinicNotificationEvent(
+                "INVOICE_CREATED",
+                "Đã lập hóa đơn",
+                "Hóa đơn " + saved.getInvoiceCode() + " cho lịch hẹn #" + saved.getAppointmentId()
+                        + " - tổng tiền " + saved.getTotalAmount(),
+                saved.getId()));
         return saved;
     }
 
@@ -102,6 +165,13 @@ public class InvoiceService {
         Invoice saved = repository.save(invoice);
         log.info("Thanh toán thành công hóa đơn code={}, method={}, amount={}",
                 saved.getInvoiceCode(), paymentMethod, saved.getTotalAmount());
+
+        publishNotificationSafely("invoice-paid", new ClinicNotificationEvent(
+                "INVOICE_PAID",
+                "Thanh toán hóa đơn thành công",
+                "Hóa đơn " + saved.getInvoiceCode() + " đã được thanh toán (" + paymentMethod
+                        + ") với số tiền " + saved.getTotalAmount(),
+                saved.getId()));
         return saved;
     }
 
@@ -148,6 +218,25 @@ public class InvoiceService {
         invoice.setServiceFee(service);
         invoice.setDiscount(discount);
         invoice.setTotalAmount(gross.subtract(discount));
+    }
+
+    private Invoice persistNewInvoice(Invoice input) {
+        input.setId(null);
+        input.setInvoiceCode("HD-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        input.setStatus(Invoice.Status.UNPAID);
+        computeTotal(input);
+        Invoice saved = repository.save(input);
+        log.info("Lập hóa đơn mới code={}, appointmentId={}, total={}",
+                saved.getInvoiceCode(), saved.getAppointmentId(), saved.getTotalAmount());
+        return saved;
+    }
+
+    private void publishNotificationSafely(String routingSuffix, ClinicNotificationEvent event) {
+        try {
+            billingEventProducer.publishNotification(routingSuffix, event);
+        } catch (Exception exception) {
+            log.warn("Không thể gửi thông báo RabbitMQ {}: {}", routingSuffix, exception.getMessage());
+        }
     }
 
     private BigDecimal defaultZero(BigDecimal value) {
