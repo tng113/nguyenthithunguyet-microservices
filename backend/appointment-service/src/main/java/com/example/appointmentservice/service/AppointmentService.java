@@ -1,8 +1,10 @@
 package com.example.appointmentservice.service;
 
 import com.example.appointmentservice.client.EmployeeClient;
+import com.example.appointmentservice.dto.AppointmentBookedEvent;
 import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.entity.Appointment;
+import com.example.appointmentservice.messaging.AppointmentEventProducer;
 import com.example.appointmentservice.repository.AppointmentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,11 +18,14 @@ public class AppointmentService {
 
     private final AppointmentRepository repository;
     private final EmployeeClient employeeClient;
+    private final AppointmentEventProducer eventProducer;
 
     public AppointmentService(AppointmentRepository repository,
-                              EmployeeClient employeeClient) {
+                              EmployeeClient employeeClient,
+                              AppointmentEventProducer eventProducer) {
         this.repository = repository;
         this.employeeClient = employeeClient;
+        this.eventProducer = eventProducer;
     }
 
     public DoctorResponse getDoctor(Long doctorId) {
@@ -59,7 +64,14 @@ public class AppointmentService {
         }
 
         input.setStatus(Appointment.Status.PENDING);
-        return saveAppointment(new Appointment(), input);
+        Appointment appointment = saveAppointment(new Appointment(), input);
+        eventProducer.publish(new AppointmentBookedEvent(
+                appointment.getId(),
+                appointment.getPatientId(),
+                appointment.getDoctorId(),
+                appointment.getAppointmentAt(),
+                appointment.getReason()));
+        return appointment;
     }
 
     public Appointment update(Long id, Appointment input) {
