@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from './auth/useAuth'
 import './wellnest.css'
 
 const navigation = [
@@ -26,6 +27,7 @@ function dateKey(date) {
 }
 
 export function AdminLayout() {
+  const { logout } = useAuth()
   const [query, setQuery] = useState('')
   const [panel, setPanel] = useState(null)
   const [compact, setCompact] = useState(false)
@@ -63,7 +65,7 @@ export function AdminLayout() {
           {panel && <div className="wn-pop wn-panel">
             <button className="wn-close" onClick={() => setPanel(null)} aria-label="Đóng bảng">×</button>
             {panel === 'settings' && <label><input type="checkbox" checked={compact} onChange={event => setCompact(event.target.checked)} /> Thu gọn khoảng cách</label>}
-            {panel === 'profile' && <><strong>Thu Nguyệt</strong><p>Quản trị viên mẫu</p></>}
+            {panel === 'profile' && <><strong>Quản trị viên mẫu</strong><p>Phiên đăng nhập demo</p><button type="button" onClick={logout}>Đăng xuất</button></>}
             {panel === 'messages' && <><strong>Tin nhắn</strong><p>Chưa kết nối nguồn dữ liệu tin nhắn.</p></>}
             {panel === 'alerts' && <><strong>Thông báo</strong><p>Chưa kết nối nguồn dữ liệu thông báo.</p></>}
           </div>}

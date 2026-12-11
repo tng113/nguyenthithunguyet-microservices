@@ -1,0 +1,76 @@
+.wn-login #root {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  text-align: left;
+}
+
+.wn-login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background: #e3efef;
+  color: #1e3a5f;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.wn-login-card {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid #dce7eb;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 48px #1e3a5f14;
+}
+
+.wn-login-card h1,
+.wn-login-card p {
+  margin: 0;
+}
+
+.wn-login-brand {
+  color: #218c86;
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.wn-login-copy,
+.wn-login-hint {
+  color: #556b7e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.wn-login-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.wn-login-card input {
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #cbd9df;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.wn-login-card button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #1e3a5f;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.wn-login-error {
+  color: #a52e40;
+  font-size: 13px;
+}
