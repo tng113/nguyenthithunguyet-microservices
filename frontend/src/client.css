@@ -217,51 +217,51 @@ body:has(.wn-client) #root {
   cursor: default;
 }
 
-.wn-btn-mint {
+.wn-client .wn-btn-mint {
   background: var(--mint);
   color: var(--navy);
 }
 
-.wn-btn-mint:hover:not(:disabled) {
+.wn-client .wn-btn-mint:hover:not(:disabled) {
   filter: brightness(0.95);
 }
 
-.wn-btn-navy {
+.wn-client .wn-btn-navy {
   background: var(--navy);
   color: #ffffff;
 }
 
-.wn-btn-navy:hover:not(:disabled) {
+.wn-client .wn-btn-navy:hover:not(:disabled) {
   filter: brightness(1.1);
 }
 
-.wn-btn-ghost {
+.wn-client .wn-btn-ghost {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.25);
   color: #ffffff;
 }
 
-.wn-btn-ghost:hover:not(:disabled) {
+.wn-client .wn-btn-ghost:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.18);
 }
 
-.wn-btn-outline {
+.wn-client .wn-btn-outline {
   background: var(--soft);
   border-color: var(--line);
   color: var(--ink);
 }
 
-.wn-btn-outline:hover:not(:disabled) {
+.wn-client .wn-btn-outline:hover:not(:disabled) {
   background: #eaf5f5;
 }
 
-.wn-btn-danger {
+.wn-client .wn-btn-danger {
   background: #fff1f3;
   border-color: #f1cad1;
   color: #932c3d;
 }
 
-.wn-btn-danger:hover:not(:disabled) {
+.wn-client .wn-btn-danger:hover:not(:disabled) {
   background: #ffe3e6;
 }
 
