@@ -5,6 +5,7 @@ import ClientLayout from '../layouts/ClientLayout.jsx'
 import AppointmentManagementPage from '../pages/AppointmentManagementPage.jsx'
 import BookingPage from '../pages/BookingPage.jsx'
 import ClientDoctorsPage from '../pages/client/ClientDoctorsPage.jsx'
+import ClientHistoryPage from '../pages/client/ClientHistoryPage.jsx'
 import ClientHomePage from '../pages/client/ClientHomePage.jsx'
 import ClientServicesPage from '../pages/client/ClientServicesPage.jsx'
 import ClinicServiceManagementPage from '../pages/ClinicServiceManagementPage.jsx'
@@ -25,6 +26,7 @@ export default function AppRoutes() {
         <Route path="doctors" element={<ClientDoctorsPage />} />
         <Route path="services" element={<ClientServicesPage />} />
         <Route path="booking" element={<BookingPage />} />
+        <Route path="my-appointments" element={<ClientHistoryPage />} />
       </Route>
       <Route path="admin" element={<RequireAuth><AdminLayout /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
